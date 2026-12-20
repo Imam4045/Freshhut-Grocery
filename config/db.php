@@ -51,7 +51,7 @@ define('DB_PORT', getenv('DB_PORT') ?: '18404');
 // (Get Started → Secure connection → download the CA certificate)
 // and save it as config/ca.pem alongside this file. This file itself
 // contains no secrets, so it's fine to commit to a public repo too.
-define('DB_SSL_CA', __DIR__ . '/ca.pem');
+define('DB_SSL_CA', getenv('DB_SSL_CA') ?: '/etc/ssl/certs/ca-certificates.crt');
 
 // ── Auto Setup: runs only if 'users' table doesn't exist ──────
 // Takes an already-open $pdo connection (with CREATE DATABASE / USE already
