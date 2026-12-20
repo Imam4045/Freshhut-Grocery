@@ -18,7 +18,7 @@ RUN { \
 
 # Enable Apache rewrite module (needed for .htaccess rules) and
 # deflate (gzip compression of responses before they're sent over the network).
-RUN a2enmod rewrite deflate
+RUN a2enmod rewrite deflate expires headers
 
 # Compress the response types this app actually serves — HTML, CSS, JS,
 # and the JSON your api/*.php endpoints return. Images are already
@@ -31,6 +31,19 @@ RUN { \
         echo '</IfModule>'; \
     } > /etc/apache2/conf-available/deflate-custom.conf \
     && a2enconf deflate-custom
+
+# Let browsers cache static files so repeat visits load much faster.
+RUN { \
+        echo '<IfModule mod_expires.c>'; \
+        echo '    ExpiresActive On'; \
+        echo '    ExpiresByType text/css "access plus 7 days"'; \
+        echo '    ExpiresByType application/javascript "access plus 7 days"'; \
+        echo '    ExpiresByType image/jpeg "access plus 30 days"'; \
+        echo '    ExpiresByType image/png "access plus 30 days"'; \
+        echo '    ExpiresByType image/webp "access plus 30 days"'; \
+        echo '</IfModule>'; \
+    } > /etc/apache2/conf-available/expires-custom.conf \
+    && a2enconf expires-custom
 
 # Copy project files into Apache's web root
 COPY . /var/www/html/
