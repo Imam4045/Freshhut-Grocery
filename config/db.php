@@ -233,24 +233,25 @@ try {
     if (defined('DB_SSL_CA') && file_exists(DB_SSL_CA)) {
         $options[PDO::MYSQL_ATTR_SSL_CA] = DB_SSL_CA;
     }
-    // Connect without a database selected yet, in case it doesn't exist
-    // (e.g. first-ever run on a fresh local/XAMPP setup).
-    $pdo = new PDO(
-        "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";charset=utf8mb4",
-        DB_USER,
-        DB_PASS,
-        $options
-    );
-
-    // Try to create the database. On shared/free hosting the DB user
-    // often isn't allowed to CREATE DATABASE — that's normal, since the
-    // host already created one for you. Just skip it instead of failing.
+    // Connect straight to the database (one network round trip).
+    // If it doesn't exist yet (first-ever run), create it and retry.
     try {
-        $pdo->exec("CREATE DATABASE IF NOT EXISTS `" . DB_NAME . "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+        $pdo = new PDO(
+            "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME . ";charset=utf8mb4",
+            DB_USER, DB_PASS, $options
+        );
     } catch (PDOException $e) {
-        // No permission to create databases — ignore and continue.
+        $pdo = new PDO(
+            "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";charset=utf8mb4",
+            DB_USER, DB_PASS, $options
+        );
+        try {
+            $pdo->exec("CREATE DATABASE IF NOT EXISTS `" . DB_NAME . "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+        } catch (PDOException $e2) {
+            // No permission to create databases — ignore and continue.
+        }
+        $pdo->exec("USE `" . DB_NAME . "`");
     }
-    $pdo->exec("USE `" . DB_NAME . "`");
 } catch (PDOException $e) {
     echo json_encode([
         'status'  => 'error',
@@ -261,7 +262,12 @@ try {
 
 // ── Run auto setup (table check/creation) on the same connection ───
 try {
-    runAutoSetup($pdo, DB_NAME);
+    // Fast path: one cheap query. Full setup only runs if tables are missing.
+    try {
+        $pdo->query("SELECT 1 FROM users LIMIT 1");
+    } catch (PDOException $e) {
+        runAutoSetup($pdo, DB_NAME);
+    }
 } catch (PDOException $e) {
     echo json_encode([
         'status'  => 'error',
