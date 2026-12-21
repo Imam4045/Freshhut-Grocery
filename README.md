@@ -76,7 +76,7 @@
 | Web Server | Apache | Serves the PHP application (`php:8.2-apache`) |
 | Containerization | Docker | Packages the app for consistent deployment |
 | Hosting | Render | Runs the live, containerized application |
-| Database Service | Aiven (MySQL) | Managed remote database over an SSL connection |
+| Database Service | TiDB Cloud (MySQL-compatible) | Managed remote database over an SSL connection |
 
 ## Project Structure
 
@@ -104,7 +104,6 @@ Grocery-Store1/
 │
 ├── config/
 │   ├── db.php
-│   ├── ca.pem
 │   └── grocery_store.sql
 │
 ├── css/
@@ -253,7 +252,7 @@ Admin Dashboard
 * Prepared statements help protect database queries.
 * Checkout uses a database transaction to keep orders and stock accurate.
 * Database credentials can be configured with environment variables.
-* MySQL SSL support is available with the included CA certificate.
+* MySQL SSL support is available using the server's trusted CA certificates.
 
 ## Demo Accounts
 
